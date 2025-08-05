@@ -204,7 +204,7 @@ const updateIndex = async (req: Request, res: Response) => {
 };
 
 // delete index on elastic search
-export const deleteIndex = async (req: Request, res: Response) => {
+const deleteIndex = async (req: Request, res: Response) => {
   try {
     const result = await elasticClient.indices.delete({
       index: req?.body?.indexName ?? "arfat",
@@ -220,7 +220,7 @@ export const deleteIndex = async (req: Request, res: Response) => {
 };
 
 // Get all indexes details
-export const getAllIndexDetails = async (req: Request, res: Response) => {
+const getAllIndexDetails = async (req: Request, res: Response) => {
   try {
     const result = await elasticClient.indices.get({
       index: "*", // Wildcard to get all indices
@@ -244,6 +244,25 @@ export const getOneIndexDetails = async (req: Request, res: Response) => {
       throw new Error("Index name is required");
     }
     const result = await elasticClient.indices.get({
+      index: indexName,
+    });
+
+    sendResponse(res, 200, result);
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error:
+        error instanceof Error ? error.message : "Failed to get index details",
+    });
+  }
+};
+ const checkOneIndexExist = async (req: Request, res: Response) => {
+  try {
+    const indexName = req?.params?.indexName;
+    if (!indexName) {
+      throw new Error("Index name is required");
+    }
+    const result = await elasticClient.indices.exists({
       index: indexName,
     });
 
@@ -286,4 +305,5 @@ export const IndicesServices = {
   getOneMapOfIndex,
   createIndexWithPutMapping,
   createIndexWithPutMappingWithAllDataTypes,
+  checkOneIndexExist,
 };

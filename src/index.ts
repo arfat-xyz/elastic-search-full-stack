@@ -23,22 +23,37 @@ interface CustomError extends Error {
 
 app.get("/", IndicesServices.getRoot);
 
-// Indices/index Routes
-app.get("/index", IndicesServices.getAllIndexDetails);
-app.delete("/index", IndicesServices.deleteIndex);
-app.post("/index", IndicesServices.createIndex);
-app.post("/index/put-mapping", IndicesServices.createIndexWithPutMapping);
+// Index-related routes
+app.get("/index", IndicesServices.getAllIndexDetails); // Get all indices
+app.get("/index/:indexName", IndicesServices.getOneIndexDetails); // Get one index
+app.get("/index/get-mapping/:indexName", IndicesServices.getOneMapOfIndex); // Get mapping of an index
+app.get("/check-index-exists/:indexName", IndicesServices.checkOneIndexExist); // Check if index exists
+
+app.post("/index", IndicesServices.createIndex); // Create new index
+app.post("/index/put-mapping", IndicesServices.createIndexWithPutMapping); // Put custom mapping
 app.post(
   "/index/put-mapping-with-all-data-types",
   IndicesServices.createIndexWithPutMappingWithAllDataTypes
-);
-app.put("/index/:indexName", IndicesServices.updateIndex);
-app.get("/index/:indexName", IndicesServices.getOneIndexDetails);
-app.get("/index/get-mapping/:indexName", IndicesServices.getOneMapOfIndex);
+); // Optional: Advanced mapping route
 
-// all about documents
-app.post("/documents", DocumentsServices.createDocument);
-app.post("/documents/bulk", DocumentsServices.createBulkDocuments);
+app.put("/index/:indexName", IndicesServices.updateIndex); // Update index settings
+app.delete("/index", IndicesServices.deleteIndex); // Delete index
+
+// Document-related routes
+app.get("/documents/:indexName", DocumentsServices.getAllDocsUsingSearch); // Get documents (optionally with title search)
+app.get("/documents-by-id/:indexName", DocumentsServices.getADocUsingId); // Get one document by ID
+app.get("/documents-total-count/:indexName", DocumentsServices.getAllDocsCount); // Count documents
+app.get(
+  "/documents-check-a-doc-exists/:indexName",
+  DocumentsServices.checkADocumentExist
+); // Check if document exists
+
+app.post("/documents", DocumentsServices.createDocument); // Create single document
+app.post("/documents/bulk", DocumentsServices.createBulkDocuments); // Bulk create documents
+app.post("/documents/bulk-cudi", DocumentsServices.handleBulkOperations); // Bulk create documents
+
+app.put("/documents", DocumentsServices.updateADocument); // Update (or insert) a document
+app.delete("/documents/:indexName", DocumentsServices.deleteADocUsingId); // Delete a document by ID
 
 // Elasticsearch Error Handler
 const handleElasticsearchError = (error: any): CustomError => {
