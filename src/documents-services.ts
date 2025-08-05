@@ -1,7 +1,12 @@
 import { Request, Response } from "express";
 import { elasticClient } from "./connect";
 import { sendResponse } from "./response-handler";
-import { QueryDslOperator } from "@elastic/elasticsearch/lib/api/types";
+import {
+  AggregationsAggregationContainer,
+  QueryDslOperator,
+  QueryDslQueryContainer,
+} from "@elastic/elasticsearch/lib/api/types";
+import { generateElasticsearchSamplesWithMessageAgePrice } from "./generateElasticsearchSamplesWithMessageAgePrice";
 
 const createDocument = async (req: Request, res: Response) => {
   try {
@@ -98,10 +103,10 @@ const createBulkDocuments = async (req: Request, res: Response) => {
     const validationErrors = [];
 
     for (const [index, doc] of documents.entries()) {
-      const { id, title, text } = doc;
+      const { id, message, price, age } = doc;
 
       // Validate required fields
-      if (!id || !title || !text) {
+      if (!id || !message || !price || !age) {
         validationErrors.push({
           documentIndex: index,
           documentId: id || "missing",
@@ -113,8 +118,9 @@ const createBulkDocuments = async (req: Request, res: Response) => {
       operations.push(
         { index: { _index: indexName, _id: id } },
         {
-          title,
-          text,
+          message,
+          price,
+          age,
           created_on: new Date().toISOString(),
         }
       );
@@ -307,6 +313,18 @@ const handleBulkOperations = async (req: Request, res: Response) => {
   }
 };
 
+/**
+ * Retrieves documents from a specified index with optional title filtering
+ * @param req - Express request object
+ * @param res - Express response object
+ *
+ * Features:
+ * - Searches a specific Elasticsearch index
+ * - Supports optional title filtering via query parameter
+ * - Uses scroll API for large result sets
+ * - Implements match query (with AND operator) when filtering by title
+ * - Returns all documents when no title filter is provided
+ */
 const getAllDocsUsingSearch = async (req: Request, res: Response) => {
   try {
     // Extract index name from route parameters
@@ -315,40 +333,39 @@ const getAllDocsUsingSearch = async (req: Request, res: Response) => {
     // Extract optional title query parameter (e.g., /indexName?title=xyz)
     const searchTitle = req.query.title as string | undefined;
 
-    // If no index name is provided, throw error
+    // Validate required index name
     if (!indexName) {
       throw new Error("Index name is required");
     }
 
-    // Build the Elasticsearch query:
-    // If 'title' query param exists, perform a match query on 'title' field
-    // Otherwise, perform a match_all query to retrieve all documents
+    // Build query: match specific title if provided, otherwise match all documents
     const query = searchTitle
       ? {
           match: {
             title: {
               query: searchTitle,
-              operator: "and" as QueryDslOperator, // Enforces all terms must match
+              operator: "and" as QueryDslOperator, // Require all search terms to match
             },
           },
         }
       : { match_all: {} };
 
-    // Perform the search using Elasticsearch client
+    // Execute search with:
+    // - 30s scroll context for pagination
+    // - 1000 documents per page
+    // - 30s timeout
     const result = await elasticClient.search({
-      index: indexName, // The index to search
-      scroll: "30s", // Keep the search context alive for scrolling
-      size: 1000, // Number of documents to retrieve per scroll page
-      query, // The query built above
+      index: indexName,
+      scroll: "30s",
+      size: 1000,
+      query,
+      timeout: "30s",
     });
 
-    // Send search results back in response
+    // Return successful response with search results
     sendResponse(res, 200, result);
   } catch (error) {
-    // Log error in the console for debugging
     console.error("Search error:", error);
-
-    // Send a 500 response with error message
     res.status(500).json({
       success: false,
       error:
@@ -356,6 +373,203 @@ const getAllDocsUsingSearch = async (req: Request, res: Response) => {
     });
   }
 };
+/**
+ * Performs searches with various query types on a specified index
+ * @param req - Express request object
+ * @param res - Express response object
+ *
+ * Supported Query Types (uncomment to use):
+ * - Match query (text search)
+ * - Range query (date/number ranges)
+ * - Term query (exact match)
+ * - Compound query (combines multiple conditions)
+ * - Match-all query (default, returns all documents)
+ *
+ * Features:
+ * - Pagination support via 'from' parameter
+ * - Fixed page size of 1000 documents
+ * - 30s timeout
+ */
+const getDocsUsingSearchUsingQuery = async (req: Request, res: Response) => {
+  try {
+    const indexName = req?.params?.indexName;
+
+    if (!indexName) {
+      throw new Error("Index name is required");
+    }
+
+    // Example query types (uncomment to use):
+
+    // 1. Text search - matches documents containing 'your' in text field
+    // const query: QueryDslQueryContainer = {
+    //   match: { text: { query: `your` } }
+    // };
+
+    // 2. Date range - documents between two timestamps
+    // const query: QueryDslQueryContainer = {
+    //   range: {
+    //     created_on: {
+    //       lte: "2025-08-05T09:03:55.366Z", // Less than or equal to
+    //       gt: "2022-08-14T11:20:00Z"      // Greater than
+    //     }
+    //   }
+    // };
+
+    // 3. Exact match - documents with specific timestamp
+    // const query: QueryDslQueryContainer = {
+    //   term: { created_on: "2025-08-05T09:03:55.366Z" }
+    // };
+
+    // 4. Compound query - must satisfy both text and date conditions
+    // const query: QueryDslQueryContainer = {
+    //   bool: {
+    //     must: [
+    //       { match: { text: "search" } },
+    //       {
+    //         range: {
+    //           created_on: {
+    //             lte: "2025-08-05T09:03:55.366Z",
+    //             gt: "2022-08-14T11:20:00Z"
+    //           }
+    //         }
+    //       }
+    //     ]
+    //   }
+    // };
+
+    // 5. Default: Match all documents (no filtering)
+    const query: QueryDslQueryContainer = { match_all: {} };
+
+    const result = await elasticClient.search({
+      index: indexName,
+      size: 1000,
+      query,
+      timeout: "30s",
+      from: 6, // Pagination offset (skip first 6 documents)
+    });
+
+    sendResponse(res, 200, result);
+  } catch (error) {
+    console.error("Search error:", error);
+    res.status(500).json({
+      success: false,
+      error:
+        error instanceof Error ? error.message : "Failed to fetch documents",
+    });
+  }
+};
+/**
+ * Performs search with metric aggregations on a specified index
+ * @param req - Express request object
+ * @param res - Express response object
+ *
+ * Features:
+ * - Calculates average age across matching documents
+ * - Supports pagination (from parameter)
+ * - Returns both search hits and aggregation results
+ * - Uses match_all query by default (can be modified)
+ */
+const getDocsUsingSearchUsingQueryAggregate = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    const indexName = req?.params?.indexName;
+
+    if (!indexName) {
+      throw new Error("Index name is required");
+    }
+
+    // Base query (match all documents by default)
+    const query: QueryDslQueryContainer = { match_all: {} };
+
+    // Define aggregations to calculate:
+    const aggs: Record<string, AggregationsAggregationContainer> = {
+      avg_age: {
+        // Aggregation name
+        avg: {
+          // Average metric
+          field: "age", // Field to calculate average on
+        },
+      },
+    };
+
+    const result = await elasticClient.search({
+      index: indexName,
+      size: 1000,
+      query,
+      aggs, // Include aggregations
+      timeout: "30s",
+      from: 6, // Pagination offset
+    });
+
+    sendResponse(res, 200, result);
+  } catch (error) {
+    console.error("Search error:", error);
+    res.status(500).json({
+      success: false,
+      error:
+        error instanceof Error ? error.message : "Failed to fetch documents",
+    });
+  }
+};
+/**
+ * Performs compound queries with aggregations on a specified index
+ * @param req - Express request object
+ * @param res - Express response object
+ *
+ * Features:
+ * - Combines search filtering with aggregations
+ * - Searches for documents containing "arfat" in message field
+ * - Calculates average age of matching documents
+ * - Supports deep pagination (from parameter)
+ */
+const getDocsUsingSearchUsingQueryCompound = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    const indexName = req?.params?.indexName;
+
+    if (!indexName) {
+      throw new Error("Index name is required");
+    }
+
+    // Text search query for "arfat" in message field
+    const query: QueryDslQueryContainer = {
+      match: { message: "arfat" },
+    };
+
+    // Average age aggregation
+    const aggs: Record<string, AggregationsAggregationContainer> = {
+      avg_age: {
+        avg: { field: "age" },
+      },
+    };
+
+    const result = await elasticClient.search({
+      index: indexName,
+      size: 1000,
+      query,
+      aggs,
+      timeout: "30s",
+      from: 70, // Deep pagination offset
+    });
+
+    sendResponse(res, 200, result);
+  } catch (error) {
+    console.error("Search error:", error);
+    res.status(500).json({
+      success: false,
+      error:
+        error instanceof Error ? error.message : "Failed to fetch documents",
+    });
+  }
+};
+
+
+
+
 const getADocUsingId = async (req: Request, res: Response) => {
   try {
     // Get the index name from the route parameters
@@ -513,4 +727,7 @@ export const DocumentsServices = {
   updateADocument,
   deleteADocUsingId,
   handleBulkOperations,
+  getDocsUsingSearchUsingQuery,
+  getDocsUsingSearchUsingQueryAggregate,
+  getDocsUsingSearchUsingQueryCompound,
 };

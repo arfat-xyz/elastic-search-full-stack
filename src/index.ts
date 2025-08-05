@@ -41,6 +41,18 @@ app.delete("/index", IndicesServices.deleteIndex); // Delete index
 
 // Document-related routes
 app.get("/documents/:indexName", DocumentsServices.getAllDocsUsingSearch); // Get documents (optionally with title search)
+app.get(
+  "/documents-query-search/:indexName",
+  DocumentsServices.getDocsUsingSearchUsingQuery
+); // Get documents (optionally with title search)
+app.get(
+  "/documents-query-search-for-aggregation/:indexName",
+  DocumentsServices.getDocsUsingSearchUsingQueryAggregate
+); // Get documents (optionally with title search)
+app.get(
+  "/documents-query-search-for-compound/:indexName",
+  DocumentsServices.getDocsUsingSearchUsingQueryCompound
+); // Get documents (optionally with title search)
 app.get("/documents-by-id/:indexName", DocumentsServices.getADocUsingId); // Get one document by ID
 app.get("/documents-total-count/:indexName", DocumentsServices.getAllDocsCount); // Count documents
 app.get(
