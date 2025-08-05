@@ -1,9 +1,9 @@
 import express, { Request, Response, Application, NextFunction } from "express";
 import dotenv from "dotenv";
 import cors from "cors";
-import { Client } from "@elastic/elasticsearch";
 import { checkElasticConnection } from "./connect";
-import { AllServices } from "./services";
+import { IndicesServices } from "./indices-services";
+import { DocumentsServices } from "./documents-services";
 
 // Configuration
 dotenv.config();
@@ -21,13 +21,24 @@ interface CustomError extends Error {
   details?: any;
 }
 
-// Routes
-app.get("/", AllServices.getRoot);
-app.get("/index", AllServices.getAllIndexDetails);
-app.post("/index", AllServices.createIndex);
-app.delete("/index", AllServices.deleteIndex);
-app.put("/index/:indexName", AllServices.updateIndex);
-app.get("/index/:indexName", AllServices.getOneIndexDetails);
+app.get("/", IndicesServices.getRoot);
+
+// Indices/index Routes
+app.get("/index", IndicesServices.getAllIndexDetails);
+app.delete("/index", IndicesServices.deleteIndex);
+app.post("/index", IndicesServices.createIndex);
+app.post("/index/put-mapping", IndicesServices.createIndexWithPutMapping);
+app.post(
+  "/index/put-mapping-with-all-data-types",
+  IndicesServices.createIndexWithPutMappingWithAllDataTypes
+);
+app.put("/index/:indexName", IndicesServices.updateIndex);
+app.get("/index/:indexName", IndicesServices.getOneIndexDetails);
+app.get("/index/get-mapping/:indexName", IndicesServices.getOneMapOfIndex);
+
+// all about documents
+app.post("/documents", DocumentsServices.createDocument);
+app.post("/documents/bulk", DocumentsServices.createBulkDocuments);
 
 // Elasticsearch Error Handler
 const handleElasticsearchError = (error: any): CustomError => {
