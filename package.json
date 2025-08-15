@@ -13,6 +13,8 @@
   "description": "arfat.app",
   "dependencies": {
     "@elastic/elasticsearch": "^9.1.0",
+    "@huggingface/inference": "^4.7.1",
+    "@huggingface/transformers": "^3.7.1",
     "axios": "^1.11.0",
     "body-parser": "^2.2.0",
     "cors": "^2.8.5",

@@ -6,7 +6,6 @@ import {
   QueryDslOperator,
   QueryDslQueryContainer,
 } from "@elastic/elasticsearch/lib/api/types";
-import { generateElasticsearchSamplesWithMessageAgePrice } from "./generateElasticsearchSamplesWithMessageAgePrice";
 
 const createDocument = async (req: Request, res: Response) => {
   try {
@@ -566,9 +565,6 @@ const getDocsUsingSearchUsingQueryCompound = async (
     });
   }
 };
-
-
-
 
 const getADocUsingId = async (req: Request, res: Response) => {
   try {

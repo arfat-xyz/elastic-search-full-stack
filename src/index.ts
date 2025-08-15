@@ -4,6 +4,8 @@ import cors from "cors";
 import { checkElasticConnection } from "./connect";
 import { IndicesServices } from "./indices-services";
 import { DocumentsServices } from "./documents-services";
+import { DenseVectorServices } from "./dense-vector";
+import { EmbeddingWithHugginFace } from "./embedding-with-hugging-face";
 
 // Configuration
 dotenv.config();
@@ -67,6 +69,21 @@ app.post("/documents/bulk-cudi", DocumentsServices.handleBulkOperations); // Bul
 app.put("/documents", DocumentsServices.updateADocument); // Update (or insert) a document
 app.delete("/documents/:indexName", DocumentsServices.deleteADocUsingId); // Delete a document by ID
 
+// Dense vector
+app.post(
+  "/dense-vector/create-index",
+  DenseVectorServices.createIndexForDenseVector
+);
+app.post(
+  "/dense-vector/insert-into-dense-vector",
+  DenseVectorServices.insertIntoDenseVector
+);
+
+// hudding face
+app.post(
+  "/embedding-with-hugging-face/text-to-embeddings",
+  EmbeddingWithHugginFace.textToEmbeddings
+);
 // Elasticsearch Error Handler
 const handleElasticsearchError = (error: any): CustomError => {
   const customError: CustomError = new Error(
