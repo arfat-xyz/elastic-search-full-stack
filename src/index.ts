@@ -8,6 +8,7 @@ import { DenseVectorServices } from "./dense-vector";
 import { EmbeddingWithHugginFace } from "./embedding-with-hugging-face";
 import { denseVectorEmbeddingHuggingFaceKnn } from "./dense-vector-embedding-hugging-face-knn";
 import { PaginationServices } from "./pagination";
+import { IngestPipelineServices } from "./ingest-pipeline";
 
 // Configuration
 dotenv.config();
@@ -117,6 +118,16 @@ app.get("/pagination/scroll", PaginationServices.getProductUsingSearchScroll);
 app.get(
   "/pagination/point-in-time",
   PaginationServices.getProductUsingSearchAfterWithPIT
+);
+
+// ingest pipeline
+app.get("/ingest-pipeline", IngestPipelineServices.getIngestInfo);
+app.post("/ingest-pipeline", IngestPipelineServices.createAPipeline);
+app.get("/ingest-pipeline/simulate", IngestPipelineServices.simulatePipeline);
+app.get("/ingest-pipeline/:pipelineName", IngestPipelineServices.getAPipeline);
+app.delete(
+  "/ingest-pipeline/:pipelineName",
+  IngestPipelineServices.deleteAPipeline
 );
 
 // Elasticsearch Error Handler
