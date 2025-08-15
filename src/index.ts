@@ -7,6 +7,7 @@ import { DocumentsServices } from "./documents-services";
 import { DenseVectorServices } from "./dense-vector";
 import { EmbeddingWithHugginFace } from "./embedding-with-hugging-face";
 import { denseVectorEmbeddingHuggingFaceKnn } from "./dense-vector-embedding-hugging-face-knn";
+import { PaginationServices } from "./pagination";
 
 // Configuration
 dotenv.config();
@@ -103,6 +104,21 @@ app.get(
   "/dense-vector-embedding-hugging-face-knn/vector-search",
   denseVectorEmbeddingHuggingFaceKnn.vectorSearch
 );
+
+// pagination
+app.post("/pagination", PaginationServices.createIndexForProduct);
+app.post("/pagination/insert-builk", PaginationServices.bulkInsertDataIntoDb);
+app.get("/pagination/from-size", PaginationServices.getProductUsingFrom);
+app.get(
+  "/pagination/search-after",
+  PaginationServices.getProductUsingSearchAfter
+);
+app.get("/pagination/scroll", PaginationServices.getProductUsingSearchScroll);
+app.get(
+  "/pagination/point-in-time",
+  PaginationServices.getProductUsingSearchAfterWithPIT
+);
+
 // Elasticsearch Error Handler
 const handleElasticsearchError = (error: any): CustomError => {
   const customError: CustomError = new Error(
