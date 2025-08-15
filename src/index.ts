@@ -6,6 +6,7 @@ import { IndicesServices } from "./indices-services";
 import { DocumentsServices } from "./documents-services";
 import { DenseVectorServices } from "./dense-vector";
 import { EmbeddingWithHugginFace } from "./embedding-with-hugging-face";
+import { denseVectorEmbeddingHuggingFaceKnn } from "./dense-vector-embedding-hugging-face-knn";
 
 // Configuration
 dotenv.config();
@@ -83,6 +84,24 @@ app.post(
 app.post(
   "/embedding-with-hugging-face/text-to-embeddings",
   EmbeddingWithHugginFace.textToEmbeddings
+);
+
+// knn
+app.post(
+  "/dense-vector-embedding-hugging-face-knn/create-index",
+  denseVectorEmbeddingHuggingFaceKnn.createIndexForDenseVector
+);
+app.post(
+  "/dense-vector-embedding-hugging-face-knn/bulk-insert",
+  denseVectorEmbeddingHuggingFaceKnn.bulkInsertDataIntoDb
+);
+app.post(
+  "/dense-vector-embedding-hugging-face-knn/insert",
+  denseVectorEmbeddingHuggingFaceKnn.insertDataIntoDb
+);
+app.get(
+  "/dense-vector-embedding-hugging-face-knn/vector-search",
+  denseVectorEmbeddingHuggingFaceKnn.vectorSearch
 );
 // Elasticsearch Error Handler
 const handleElasticsearchError = (error: any): CustomError => {

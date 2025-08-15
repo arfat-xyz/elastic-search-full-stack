@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from "uuid";
 type RandomData = {
   message: string;
   id: string;
@@ -48,7 +49,7 @@ export function generateElasticsearchSamplesWithMessageAgePrice(
 
   for (let i = 0; i < count; i++) {
     result.push({
-      id: `item_${i + 1}`, // Ensure unique ID like item_1, item_2, ...
+      id: uuidv4(), // Ensure unique ID like item_1, item_2, ...
       message: messages[Math.floor(Math.random() * messages.length)],
       age: Math.floor(Math.random() * 60) + 18, // Age between 18–77
       price: parseFloat((Math.random() * 1000).toFixed(2)), // Price up to 1000.00
