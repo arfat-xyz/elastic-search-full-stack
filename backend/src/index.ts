@@ -10,6 +10,7 @@ import { denseVectorEmbeddingHuggingFaceKnn } from "./dense-vector-embedding-hug
 import { PaginationServices } from "./pagination";
 import { IngestPipelineServices } from "./ingest-pipeline";
 import { DeepFiltersServices } from "./deep-filter";
+import { SearchServices } from "./search";
 
 // Configuration
 dotenv.config();
@@ -141,6 +142,13 @@ app.get(
 app.get(
   "/deep-filter/filters-aggr-post-filters",
   DeepFiltersServices.filtersAggrPostFilterc
+);
+
+// search
+app.get("/search/search-using-from", SearchServices.searchUsingFrom);
+app.get(
+  "/search/search-with-yearly-aggregation",
+  SearchServices.searchWithYearlyAggregation
 );
 // Elasticsearch Error Handler
 const handleElasticsearchError = (error: any): CustomError => {

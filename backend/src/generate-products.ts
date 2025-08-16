@@ -48,6 +48,24 @@ const productAdjectives = [
   "innovative",
 ];
 
+// Provided image URLs
+const providedImages = [
+  "https://m.media-amazon.com/images/I/61PQwdsf8aL._AC_SX522_.jpg",
+  "https://m.media-amazon.com/images/I/71wDlOti6YL._SY385_.jpg",
+  "https://m.media-amazon.com/images/I/B1HPw+BmlXS._AC_SX425_.png",
+  "https://m.media-amazon.com/images/I/61Kys3O446L._SY385_.jpg",
+  "https://m.media-amazon.com/images/I/61R6ivLSfrL._AC_SX679_.jpg",
+  "https://m.media-amazon.com/images/I/91jNTrkt6cL._SY466_.jpg",
+  "https://m.media-amazon.com/images/I/91-PC4IvNCL._SY466_.jpg",
+  "https://m.media-amazon.com/images/I/71t8OL2gMvL._SY466_.jpg",
+  "https://m.media-amazon.com/images/I/81sA41R62UL._SY466_.jpg",
+  "https://m.media-amazon.com/images/I/917l7eT0IQL._SY466_.jpg",
+  "https://m.media-amazon.com/images/I/81wbVavnS+L._SY466_.jpg",
+  "https://m.media-amazon.com/images/I/71qcyHS5LsL._SX342_.jpg",
+  "https://m.media-amazon.com/images/I/81WkG5eyZHL._SY385_.jpg",
+  "https://m.media-amazon.com/images/I/61HKsBzLezL._SY466_.jpg",
+];
+
 // Custom function to generate realistic short descriptions
 function generateShortDescription(
   categoryId: string,
@@ -104,6 +122,12 @@ function generateProducts(count: number): Product[] {
     const nextYear = new Date();
     nextYear.setDate(nextYear.getDate() + 365); // 365 days from now
 
+    // Assign images from the provided list
+    const images = faker.helpers.arrayElements(providedImages, {
+      min: 2,
+      max: Math.min(numberOfImages, providedImages.length),
+    });
+
     return {
       id: faker.string.uuid(),
       name: productName,
@@ -111,13 +135,7 @@ function generateProducts(count: number): Product[] {
       shortDescription: generateShortDescription(categoryId, filters),
       price: parseFloat(faker.commerce.price({ min: 0.01, max: 500 })),
       categoryId,
-      images: Array.from({ length: numberOfImages }, () =>
-        faker.image.urlLoremFlickr({
-          category: categoryId,
-          width: 800,
-          height: 600,
-        })
-      ),
+      images,
       sponsor: faker.date
         .between({ from: lastWeek, to: nextYear })
         .toISOString(),

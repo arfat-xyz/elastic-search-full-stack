@@ -9,7 +9,9 @@ import {
 } from "lucide-react";
 import { ApiEndpoint } from "./types";
 
-export const itemPerPage = [5, 10, 15, 20, 30, 50, 70, 100, 200, 300, 500];
+export const itemPerPage = [
+  5, 10, 15, 20, 30, 50, 70, 100, 200, 300, 500, 1000,
+];
 
 export const API_ENDPOINTS: ApiEndpoint[] = [
   // Index Services

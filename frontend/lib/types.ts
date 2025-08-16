@@ -16,5 +16,21 @@ export interface RequestHistory {
   timestamp: Date;
   status?: number;
 }
-
+export interface Product {
+  id: string;
+  name: string;
+  description: string;
+  shortDescription: string;
+  price: number;
+  categoryId: string;
+  images: string[];
+  sponsor: string;
+  filters: string[];
+  keywords: string[];
+  rating: number;
+  reviewCount: number;
+  createdAt: string;
+  updatedAt: string;
+  popularityScore: number;
+}
 export type Page = "api-tester" | "search-product";

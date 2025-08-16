@@ -86,9 +86,9 @@ const bulkInsertDataIntoDb = async (req: Request, res: Response) => {
 // Uses a simple boolean query with a term filter on the brand field.
 const simpleFilter = async (req: Request, res: Response) => {
   try {
-    const indexName: string = req?.body?.indexName || `arfatur-rahman-cloths`;
-    const total: number = req?.body?.total || 60;
-
+    const indexName: string =
+      (req?.query?.indexName as string) || `arfatur-rahman-cloths`;
+    const total: number = parseInt(req?.query?.total as string) || 60;
     // Search for documents where brand is "Adidas"
     const result = await elasticClient.search({
       index: indexName,
@@ -103,6 +103,8 @@ const simpleFilter = async (req: Request, res: Response) => {
           ],
         },
       },
+      size: total,
+      track_total_hits: true, // ✅ force exact count
     });
 
     // Return filtered documents
