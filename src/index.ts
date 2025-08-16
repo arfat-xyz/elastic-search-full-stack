@@ -9,6 +9,7 @@ import { EmbeddingWithHugginFace } from "./embedding-with-hugging-face";
 import { denseVectorEmbeddingHuggingFaceKnn } from "./dense-vector-embedding-hugging-face-knn";
 import { PaginationServices } from "./pagination";
 import { IngestPipelineServices } from "./ingest-pipeline";
+import { DeepFiltersServices } from "./deep-filter";
 
 // Configuration
 dotenv.config();
@@ -130,6 +131,17 @@ app.delete(
   IngestPipelineServices.deleteAPipeline
 );
 
+// Deep filters
+app.post("/deep-filter/bulk", DeepFiltersServices.bulkInsertDataIntoDb);
+app.get("/deep-filter/simple-filter", DeepFiltersServices.simpleFilter);
+app.get(
+  "/deep-filter/multiple-filters",
+  DeepFiltersServices.applyMultipleFilters
+);
+app.get(
+  "/deep-filter/filters-aggr-post-filters",
+  DeepFiltersServices.filtersAggrPostFilterc
+);
 // Elasticsearch Error Handler
 const handleElasticsearchError = (error: any): CustomError => {
   const customError: CustomError = new Error(
