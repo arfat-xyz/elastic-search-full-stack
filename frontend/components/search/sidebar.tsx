@@ -15,6 +15,13 @@ import { Search } from "lucide-react";
 import { itemPerPage } from "@/lib/constant";
 import { useSearchStore } from "@/lib/search-store";
 
+// Import or define the ApiRoute type to ensure type safety
+type ApiRoute =
+  | "search-using-from"
+  | "search-with-yearly-aggregation"
+  | "search-with-enhanced-ux"
+  | "search-with-dense-vector";
+
 export function Sidebar() {
   const {
     searchQuery,
@@ -33,11 +40,14 @@ export function Sidebar() {
     handleSearch,
   } = useSearchStore();
 
-  const handleApiRouteChange = (value: string) => {
+  const handleApiRouteChange = (value: ApiRoute) => {
     setApiRoute(value);
     if (
-      value !== "search-with-yearly-aggregation" &&
-      value !== "search-with-enhanced-ux"
+      ![
+        "search-with-yearly-aggregation",
+        "search-with-enhanced-ux",
+        "search-with-dense-vector",
+      ].includes(value)
     ) {
       setSelectedYears([]);
     }
@@ -99,6 +109,9 @@ export function Sidebar() {
               <SelectItem value="search-with-enhanced-ux">
                 Search with Enhanced UX
               </SelectItem>
+              <SelectItem value="search-with-dense-vector">
+                Search with Dense Vector
+              </SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -128,7 +141,8 @@ export function Sidebar() {
         </div>
 
         {(apiRoute === "search-with-yearly-aggregation" ||
-          apiRoute === "search-with-enhanced-ux") &&
+          apiRoute === "search-with-enhanced-ux" ||
+          apiRoute === "search-with-dense-vector") &&
           Object.keys(docsPerYear).length > 0 && (
             <div className="bg-muted p-3 rounded-lg">
               <p className="text-sm font-medium mb-2">Filter by Year</p>
@@ -185,7 +199,8 @@ export function Sidebar() {
         )}
 
         {(apiRoute === "search-with-yearly-aggregation" ||
-          apiRoute === "search-with-enhanced-ux") && (
+          apiRoute === "search-with-enhanced-ux" ||
+          apiRoute === "search-with-dense-vector") && (
           <div className="bg-muted p-3 rounded-lg">
             <p className="text-sm font-medium">Documents per Year</p>
             {Object.keys(docsPerYear).length > 0 ? (

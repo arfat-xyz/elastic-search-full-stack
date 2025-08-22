@@ -1,6 +1,6 @@
 import { faker } from "@faker-js/faker";
 
-interface Product {
+export interface Product {
   id: string;
   name: string;
   description: string;

@@ -14,7 +14,7 @@ interface SearchState {
   queryTime: number | null;
   totalProducts: number;
   docsPerYear: { [key: string]: number };
-  apiRoute: string;
+  apiRoute: ApiRoute;
   selectedYears: string[];
   setSearchQuery: (query: string) => void;
   setProducts: (products: Product[]) => void;
@@ -25,10 +25,40 @@ interface SearchState {
   setQueryTime: (time: number | null) => void;
   setTotalProducts: (total: number) => void;
   setDocsPerYear: (docs: { [key: string]: number }) => void;
-  setApiRoute: (route: string) => void;
+  setApiRoute: (route: ApiRoute) => void;
   setSelectedYears: (years: string[]) => void;
   handleSearch: (page?: number, query?: string) => Promise<void>;
 }
+
+// Define a union type for valid API routes
+type ApiRoute =
+  | "search-using-from"
+  | "search-with-yearly-aggregation"
+  | "search-with-enhanced-ux"
+  | "search-with-dense-vector";
+
+// Define the API configuration with the union type
+const API_CONFIG: Record<
+  ApiRoute,
+  { indexName: string; supportsYearFilter: boolean }
+> = {
+  "search-using-from": {
+    indexName: "arfat-e-commerce",
+    supportsYearFilter: false,
+  },
+  "search-with-yearly-aggregation": {
+    indexName: "arfat-e-commerce",
+    supportsYearFilter: true,
+  },
+  "search-with-enhanced-ux": {
+    indexName: "arfat-e-commerce",
+    supportsYearFilter: true,
+  },
+  "search-with-dense-vector": {
+    indexName: "arfat-e-commerce-dense-vector",
+    supportsYearFilter: true,
+  },
+};
 
 export const useSearchStore = create<SearchState>((set, get) => ({
   searchQuery: "",
@@ -59,34 +89,39 @@ export const useSearchStore = create<SearchState>((set, get) => ({
     set({ loading: true });
     const startTime = Date.now();
     const { baseUrl } = useApiTesterStore.getState();
+    const { apiRoute, selectedYears, itemsPerPage } = get();
+    const config = API_CONFIG[apiRoute] || API_CONFIG["search-using-from"];
 
     try {
       const yearQuery =
-        get().apiRoute === "search-with-yearly-aggregation" &&
-        get().selectedYears.length > 0
-          ? `&year=${encodeURIComponent(get().selectedYears.join(","))}`
+        config.supportsYearFilter && selectedYears.length > 0
+          ? `&year=${encodeURIComponent(selectedYears.join(","))}`
           : "";
-      const data = await fetch(
-        `${baseUrl}/search/${get().apiRoute}?query=${encodeURIComponent(
+      const response = await fetch(
+        `${baseUrl}/search/${apiRoute}?query=${encodeURIComponent(
           query
-        )}&page=${page}&size=${
-          get().itemsPerPage
-        }&indexName=arfat-e-commerce${yearQuery}`
-      )
-        .then((res) => res.json())
-        .then((data) => data.data);
+        )}&page=${page}&size=${itemsPerPage}&indexName=${
+          config.indexName
+        }${yearQuery}`
+      );
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! Status: ${response.status}`);
+      }
+
+      const data = await response.json().then((res) => res.data);
 
       const endTime = Date.now();
       set({
-        totalProducts: data?.total || 0,
-        products: data.products || [],
-        totalPages: data.totalPages || 0,
+        totalProducts: data?.total ?? 0,
+        products: data?.products ?? [],
+        totalPages: data?.totalPages ?? 0,
         currentPage: page,
         queryTime: endTime - startTime,
-        docsPerYear: data.docsPerYear || {},
+        docsPerYear: data?.docsPerYear ?? {},
       });
     } catch (error) {
-      console.error("Search error:", error);
+      console.error(`Search error for ${apiRoute}:`, error);
       set({
         products: [],
         totalPages: 0,
@@ -107,9 +142,8 @@ export const initializeSearch = () => {
 // Trigger search when itemsPerPage, apiRoute, or selectedYears change
 export const useSearchEffect = () => {
   useEffect(() => {
-    useSearchStore
-      .getState()
-      .handleSearch(1, useSearchStore.getState().searchQuery);
+    const { handleSearch, searchQuery } = useSearchStore.getState();
+    handleSearch(1, searchQuery);
   }, [
     useSearchStore.getState().itemsPerPage,
     useSearchStore.getState().apiRoute,

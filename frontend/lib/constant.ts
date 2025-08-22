@@ -4,6 +4,7 @@ import {
   Filter,
   GitBranch,
   Layers,
+  Search,
   Settings,
   Zap,
 } from "lucide-react";
@@ -470,6 +471,27 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
     inputs: "Query parameters: pre-filters, aggregation config, post-filters",
     category: "Deep Filter Services",
   },
+  {
+    method: "GET",
+    path: "/search/bulk-sementic-insert",
+    description: "Filters with aggregation",
+    summary:
+      "Advanced filtering with aggregations and post-filters for complex analytics",
+    inputs: "Query parameters: pre-filters, aggregation config, post-filters",
+    category: "Deep Filter Services",
+  },
+
+  {
+    method: "POST",
+    path: "/search/bulk-sementic-insert",
+    description: "Bulk semantic document insertion with embedding generation",
+    summary:
+      "Generates HuggingFace embeddings for product data and inserts documents in bulk into Elasticsearch",
+    inputs:
+      "Body parameters: indexName (string, optional), total (number, optional)",
+    category: "Search",
+    body: true,
+  },
 ];
 
 export const CATEGORY_ICONS = {
@@ -481,6 +503,7 @@ export const CATEGORY_ICONS = {
   "Pagination Services": Settings,
   "Ingest Pipeline Services": GitBranch,
   "Deep Filter Services": Filter,
+  Search: Search,
 };
 
 export const METHOD_COLORS = {

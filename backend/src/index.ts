@@ -152,6 +152,12 @@ app.get(
   SearchServices.searchWithYearlyAggregation
 );
 app.get("/search/search-with-enhanced-ux", SearchServices.searchWithEnhancedUX);
+app.get(
+  "/search/search-with-dense-vector",
+  SearchServices.denseVectorSearchWithEnhancedUX
+);
+app.post("/search/bulk-sementic-insert", SearchServices.bulkInsertDataIntoDb);
+
 /// scrape using pupperteer
 app.get(`/puppeteer/get-image`, PuppeteerServices.searchEcommerceSites);
 
@@ -172,42 +178,40 @@ const handleElasticsearchError = (error: any): CustomError => {
 };
 
 // General Error Handling Middleware
-app.use(
-  (error: CustomError, req: Request, res: Response, next: NextFunction) => {
-    let statusCode = error.status || 500;
-    let message = error.message || "Internal Server Error";
-    let details = error.details || null;
+app.use((error: CustomError, req: Request, res: Response) => {
+  let statusCode = error.status || 500;
+  let message = error.message || "Internal Server Error";
+  let details = error.details || null;
 
-    // Handle specific error types
-    if (error.name === "ValidationError") {
-      statusCode = 400;
-      message = "Validation Error";
-    } else if (error.name === "CastError") {
-      statusCode = 400;
-      message = "Invalid ID format";
-    } else if (error.code === "ECONNREFUSED") {
-      statusCode = 503;
-      message = "Service Unavailable";
-    }
-
-    // Log error for debugging
-    console.error(`Error: ${message}`, {
-      status: statusCode,
-      stack: error.stack,
-      details: error.details,
-      path: req.path,
-      method: req.method,
-    });
-
-    res.status(statusCode).json({
-      error: {
-        message,
-        code: error.code || "SERVER_ERROR",
-        details,
-      },
-    });
+  // Handle specific error types
+  if (error.name === "ValidationError") {
+    statusCode = 400;
+    message = "Validation Error";
+  } else if (error.name === "CastError") {
+    statusCode = 400;
+    message = "Invalid ID format";
+  } else if (error.code === "ECONNREFUSED") {
+    statusCode = 503;
+    message = "Service Unavailable";
   }
-);
+
+  // Log error for debugging
+  console.error(`Error: ${message}`, {
+    status: statusCode,
+    stack: error.stack,
+    details: error.details,
+    path: req.path,
+    method: req.method,
+  });
+
+  res.status(statusCode).json({
+    error: {
+      message,
+      code: error.code || "SERVER_ERROR",
+      details,
+    },
+  });
+});
 
 // Server Initialization
 const startServer = async (): Promise<void> => {
