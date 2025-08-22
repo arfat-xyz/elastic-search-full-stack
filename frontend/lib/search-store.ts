@@ -4,6 +4,16 @@ import { itemPerPage } from "@/lib/constant";
 import { useApiTesterStore } from "./zustand";
 import { useEffect } from "react";
 
+interface Category {
+  categoryId: string;
+  count: number;
+}
+
+interface PriceRange {
+  rangeStart: number;
+  count: number;
+}
+
 interface SearchState {
   searchQuery: string;
   products: Product[];
@@ -14,8 +24,12 @@ interface SearchState {
   queryTime: number | null;
   totalProducts: number;
   docsPerYear: { [key: string]: number };
+  categories: Category[];
+  priceRanges: PriceRange[];
   apiRoute: ApiRoute;
   selectedYears: string[];
+  selectedCategories: string[];
+  selectedPriceRanges: number[];
   setSearchQuery: (query: string) => void;
   setProducts: (products: Product[]) => void;
   setTotalPages: (pages: number) => void;
@@ -25,19 +39,21 @@ interface SearchState {
   setQueryTime: (time: number | null) => void;
   setTotalProducts: (total: number) => void;
   setDocsPerYear: (docs: { [key: string]: number }) => void;
+  setCategories: (categories: Category[]) => void;
+  setPriceRanges: (priceRanges: PriceRange[]) => void;
   setApiRoute: (route: ApiRoute) => void;
   setSelectedYears: (years: string[]) => void;
+  setSelectedCategories: (categories: string[]) => void;
+  setSelectedPriceRanges: (priceRanges: number[]) => void;
   handleSearch: (page?: number, query?: string) => Promise<void>;
 }
 
-// Define a union type for valid API routes
 type ApiRoute =
   | "search-using-from"
   | "search-with-yearly-aggregation"
   | "search-with-enhanced-ux"
   | "search-with-dense-vector";
 
-// Define the API configuration with the union type
 const API_CONFIG: Record<
   ApiRoute,
   { indexName: string; supportsYearFilter: boolean }
@@ -70,8 +86,12 @@ export const useSearchStore = create<SearchState>((set, get) => ({
   queryTime: null,
   totalProducts: 0,
   docsPerYear: {},
+  categories: [],
+  priceRanges: [],
   apiRoute: "search-using-from",
   selectedYears: [],
+  selectedCategories: [],
+  selectedPriceRanges: [],
 
   setSearchQuery: (query) => set({ searchQuery: query }),
   setProducts: (products) => set({ products }),
@@ -82,14 +102,26 @@ export const useSearchStore = create<SearchState>((set, get) => ({
   setQueryTime: (time) => set({ queryTime: time }),
   setTotalProducts: (total) => set({ totalProducts: total }),
   setDocsPerYear: (docs) => set({ docsPerYear: docs }),
+  setCategories: (categories) => set({ categories }),
+  setPriceRanges: (priceRanges) => set({ priceRanges }),
   setApiRoute: (route) => set({ apiRoute: route }),
   setSelectedYears: (years) => set({ selectedYears: years }),
+  setSelectedCategories: (categories) =>
+    set({ selectedCategories: categories }),
+  setSelectedPriceRanges: (priceRanges) =>
+    set({ selectedPriceRanges: priceRanges }),
 
   handleSearch: async (page = 1, query = get().searchQuery) => {
     set({ loading: true });
     const startTime = Date.now();
     const { baseUrl } = useApiTesterStore.getState();
-    const { apiRoute, selectedYears, itemsPerPage } = get();
+    const {
+      apiRoute,
+      selectedYears,
+      selectedCategories,
+      selectedPriceRanges,
+      itemsPerPage,
+    } = get();
     const config = API_CONFIG[apiRoute] || API_CONFIG["search-using-from"];
 
     try {
@@ -97,14 +129,21 @@ export const useSearchStore = create<SearchState>((set, get) => ({
         config.supportsYearFilter && selectedYears.length > 0
           ? `&year=${encodeURIComponent(selectedYears.join(","))}`
           : "";
+      const categoryQuery =
+        selectedCategories.length > 0
+          ? `&categories=${encodeURIComponent(selectedCategories.join(","))}`
+          : "";
+      const priceRangeQuery =
+        selectedPriceRanges.length > 0
+          ? `&priceRanges=${encodeURIComponent(selectedPriceRanges.join(","))}`
+          : "";
       const response = await fetch(
         `${baseUrl}/search/${apiRoute}?query=${encodeURIComponent(
           query
         )}&page=${page}&size=${itemsPerPage}&indexName=${
           config.indexName
-        }${yearQuery}`
+        }${yearQuery}${categoryQuery}${priceRangeQuery}`
       );
-
       if (!response.ok) {
         throw new Error(`HTTP error! Status: ${response.status}`);
       }
@@ -118,7 +157,13 @@ export const useSearchStore = create<SearchState>((set, get) => ({
         totalPages: data?.totalPages ?? 0,
         currentPage: page,
         queryTime: endTime - startTime,
-        docsPerYear: data?.docsPerYear ?? {},
+        docsPerYear: data?.docsPerYear
+          ? data?.docsPerYear
+          : data?.aggregations?.docsPerYear
+          ? data?.aggregations?.docsPerYear
+          : {},
+        categories: data?.aggregations?.categories ?? [],
+        priceRanges: data?.aggregations?.priceRanges ?? [],
       });
     } catch (error) {
       console.error(`Search error for ${apiRoute}:`, error);
@@ -127,6 +172,8 @@ export const useSearchStore = create<SearchState>((set, get) => ({
         totalPages: 0,
         queryTime: null,
         docsPerYear: {},
+        categories: [],
+        priceRanges: [],
       });
     } finally {
       set({ loading: false });
@@ -134,12 +181,10 @@ export const useSearchStore = create<SearchState>((set, get) => ({
   },
 }));
 
-// Initialize search on mount
 export const initializeSearch = () => {
   useSearchStore.getState().handleSearch(1, "");
 };
 
-// Trigger search when itemsPerPage, apiRoute, or selectedYears change
 export const useSearchEffect = () => {
   useEffect(() => {
     const { handleSearch, searchQuery } = useSearchStore.getState();
@@ -148,5 +193,7 @@ export const useSearchEffect = () => {
     useSearchStore.getState().itemsPerPage,
     useSearchStore.getState().apiRoute,
     useSearchStore.getState().selectedYears,
+    useSearchStore.getState().selectedCategories,
+    useSearchStore.getState().selectedPriceRanges,
   ]);
 };

@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Search } from "lucide-react";
 import { itemPerPage } from "@/lib/constant";
 import { useSearchStore } from "@/lib/search-store";
+import { useCallback } from "react";
 
 // Import or define the ApiRoute type to ensure type safety
 type ApiRoute =
@@ -30,6 +31,10 @@ export function Sidebar() {
     setApiRoute,
     selectedYears,
     setSelectedYears,
+    selectedCategories,
+    setSelectedCategories,
+    selectedPriceRanges,
+    setSelectedPriceRanges,
     itemsPerPage,
     setItemsPerPage,
     queryTime,
@@ -37,8 +42,15 @@ export function Sidebar() {
     totalPages,
     currentPage,
     docsPerYear,
+    categories,
+    priceRanges,
     handleSearch,
   } = useSearchStore();
+
+  // Create a debounced search function to avoid too many API calls
+  const debouncedSearch = useCallback(() => {
+    handleSearch(1);
+  }, [handleSearch]);
 
   const handleApiRouteChange = (value: ApiRoute) => {
     setApiRoute(value);
@@ -50,15 +62,47 @@ export function Sidebar() {
       ].includes(value)
     ) {
       setSelectedYears([]);
+      setSelectedCategories([]);
+      setSelectedPriceRanges([]);
     }
+    // Trigger search after changing API route
+    debouncedSearch();
   };
 
   const handleYearChange = (year: string, checked: boolean) => {
-    setSelectedYears(
-      checked
-        ? [...selectedYears, year]
-        : selectedYears.filter((y) => y !== year)
-    );
+    const newSelectedYears = checked
+      ? [...selectedYears, year]
+      : selectedYears.filter((y) => y !== year);
+
+    setSelectedYears(newSelectedYears);
+    // Trigger search after changing year filter
+    debouncedSearch();
+  };
+
+  const handleCategoryChange = (categoryId: string, checked: boolean) => {
+    const newSelectedCategories = checked
+      ? [...selectedCategories, categoryId]
+      : selectedCategories.filter((c) => c !== categoryId);
+
+    setSelectedCategories(newSelectedCategories);
+    // Trigger search after changing category filter
+    debouncedSearch();
+  };
+
+  const handlePriceRangeChange = (rangeStart: number, checked: boolean) => {
+    const newSelectedPriceRanges = checked
+      ? [...selectedPriceRanges, rangeStart]
+      : selectedPriceRanges.filter((r) => r !== rangeStart);
+
+    setSelectedPriceRanges(newSelectedPriceRanges);
+    // Trigger search after changing price range filter
+    debouncedSearch();
+  };
+
+  const handleItemsPerPageChange = (value: string) => {
+    setItemsPerPage(Number.parseInt(value));
+    // Trigger search after changing items per page
+    debouncedSearch();
   };
 
   return (
@@ -125,7 +169,7 @@ export function Sidebar() {
           </Label>
           <Select
             value={itemsPerPage.toString()}
-            onValueChange={(value) => setItemsPerPage(Number.parseInt(value))}
+            onValueChange={handleItemsPerPageChange}
           >
             <SelectTrigger className="w-full">
               <SelectValue />
@@ -142,33 +186,103 @@ export function Sidebar() {
 
         {(apiRoute === "search-with-yearly-aggregation" ||
           apiRoute === "search-with-enhanced-ux" ||
-          apiRoute === "search-with-dense-vector") &&
-          Object.keys(docsPerYear).length > 0 && (
-            <div className="bg-muted p-3 rounded-lg">
-              <p className="text-sm font-medium mb-2">Filter by Year</p>
-              <div className="space-y-2">
-                {Object.keys(docsPerYear)
-                  .sort((a, b) => parseInt(a) - parseInt(b))
-                  .map((year) => (
-                    <div key={year} className="flex items-center space-x-2">
-                      <Checkbox
-                        id={`year-${year}`}
-                        checked={selectedYears.includes(year)}
-                        onCheckedChange={(checked) =>
-                          handleYearChange(year, !!checked)
-                        }
-                      />
-                      <Label
-                        htmlFor={`year-${year}`}
-                        className="text-sm text-muted-foreground"
-                      >
-                        {year} ({docsPerYear[year]} products)
-                      </Label>
-                    </div>
-                  ))}
+          apiRoute === "search-with-dense-vector") && (
+          <>
+            {Object.keys(docsPerYear).length > 0 && (
+              <div className="bg-muted p-3 rounded-lg">
+                <p className="text-sm font-medium mb-2">Filter by Year</p>
+                <div className="space-y-2">
+                  {Object.keys(docsPerYear)
+                    .sort((a, b) => parseInt(a) - parseInt(b))
+                    .map((year) => (
+                      <div key={year} className="flex items-center space-x-2">
+                        <Checkbox
+                          id={`year-${year}`}
+                          checked={selectedYears.includes(year)}
+                          onCheckedChange={(checked) =>
+                            handleYearChange(year, !!checked)
+                          }
+                        />
+                        <Label
+                          htmlFor={`year-${year}`}
+                          className="text-sm text-muted-foreground"
+                        >
+                          {year} ({docsPerYear[year]} products)
+                        </Label>
+                      </div>
+                    ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
+
+            {categories.length > 0 && (
+              <div className="bg-muted p-3 rounded-lg">
+                <p className="text-sm font-medium mb-2">Filter by Category</p>
+                <div className="space-y-2">
+                  {categories
+                    .sort((a, b) => b.count - a.count)
+                    .map((category) => (
+                      <div
+                        key={category.categoryId}
+                        className="flex items-center space-x-2"
+                      >
+                        <Checkbox
+                          id={`category-${category.categoryId}`}
+                          checked={selectedCategories.includes(
+                            category.categoryId
+                          )}
+                          onCheckedChange={(checked) =>
+                            handleCategoryChange(category.categoryId, !!checked)
+                          }
+                        />
+                        <Label
+                          htmlFor={`category-${category.categoryId}`}
+                          className="text-sm text-muted-foreground"
+                        >
+                          {category.categoryId} ({category.count} products)
+                        </Label>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            )}
+
+            {priceRanges.length > 0 && (
+              <div className="bg-muted p-3 rounded-lg">
+                <p className="text-sm font-medium mb-2">
+                  Filter by Price Range
+                </p>
+                <div className="space-y-2">
+                  {priceRanges
+                    .sort((a, b) => a.rangeStart - b.rangeStart)
+                    .map((range) => (
+                      <div
+                        key={range.rangeStart}
+                        className="flex items-center space-x-2"
+                      >
+                        <Checkbox
+                          id={`price-${range.rangeStart}`}
+                          checked={selectedPriceRanges.includes(
+                            range.rangeStart
+                          )}
+                          onCheckedChange={(checked) =>
+                            handlePriceRangeChange(range.rangeStart, !!checked)
+                          }
+                        />
+                        <Label
+                          htmlFor={`price-${range.rangeStart}`}
+                          className="text-sm text-muted-foreground"
+                        >
+                          ${range.rangeStart} - ${range.rangeStart + 99} (
+                          {range.count} products)
+                        </Label>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
 
         {queryTime !== null && (
           <div className="bg-muted p-3 rounded-lg">
@@ -201,25 +315,69 @@ export function Sidebar() {
         {(apiRoute === "search-with-yearly-aggregation" ||
           apiRoute === "search-with-enhanced-ux" ||
           apiRoute === "search-with-dense-vector") && (
-          <div className="bg-muted p-3 rounded-lg">
-            <p className="text-sm font-medium">Documents per Year</p>
-            {Object.keys(docsPerYear).length > 0 ? (
-              <ul className="text-sm text-muted-foreground space-y-1 mt-2">
-                {Object.entries(docsPerYear)
-                  .sort(([yearA], [yearB]) => parseInt(yearA) - parseInt(yearB))
-                  .map(([year, count]) => (
-                    <li key={year} className="flex justify-between">
-                      <span>{year}</span>
-                      <span>{count} products</span>
-                    </li>
-                  ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground mt-2">
-                No yearly data available
-              </p>
+          <>
+            <div className="bg-muted p-3 rounded-lg">
+              <p className="text-sm font-medium">Documents per Year</p>
+              {Object.keys(docsPerYear).length > 0 ? (
+                <ul className="text-sm text-muted-foreground space-y-1 mt-2">
+                  {Object.entries(docsPerYear)
+                    .sort(
+                      ([yearA], [yearB]) => parseInt(yearA) - parseInt(yearB)
+                    )
+                    .map(([year, count]) => (
+                      <li key={year} className="flex justify-between">
+                        <span>{year}</span>
+                        <span>{count} products</span>
+                      </li>
+                    ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground mt-2">
+                  No yearly data available
+                </p>
+              )}
+            </div>
+
+            {categories.length > 0 && (
+              <div className="bg-muted p-3 rounded-lg">
+                <p className="text-sm font-medium">Categories</p>
+                <ul className="text-sm text-muted-foreground space-y-1 mt-2">
+                  {categories
+                    .sort((a, b) => b.count - a.count)
+                    .map((category) => (
+                      <li
+                        key={category.categoryId}
+                        className="flex justify-between"
+                      >
+                        <span>{category.categoryId}</span>
+                        <span>{category.count} products</span>
+                      </li>
+                    ))}
+                </ul>
+              </div>
             )}
-          </div>
+
+            {priceRanges.length > 0 && (
+              <div className="bg-muted p-3 rounded-lg">
+                <p className="text-sm font-medium">Price Ranges</p>
+                <ul className="text-sm text-muted-foreground space-y-1 mt-2">
+                  {priceRanges
+                    .sort((a, b) => a.rangeStart - b.rangeStart)
+                    .map((range) => (
+                      <li
+                        key={range.rangeStart}
+                        className="flex justify-between"
+                      >
+                        <span>
+                          ${range.rangeStart} - ${range.rangeStart + 99}
+                        </span>
+                        <span>{range.count} products</span>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
+          </>
         )}
       </CardContent>
     </Card>
