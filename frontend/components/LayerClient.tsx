@@ -44,6 +44,17 @@ export function NavigationLayer() {
       <div className="container mx-auto px-4 py-6">
         <div className="flex gap-2 mb-6">
           <Link
+            href="/"
+            className={`inline-flex items-center px-4 py-2 border rounded-md text-sm font-medium cursor-pointer transition-colors ${
+              pathname === "/"
+                ? "bg-primary text-primary-foreground border-primary"
+                : "bg-background text-foreground border-muted hover:bg-muted"
+            }`}
+          >
+            <Settings className="h-4 w-4 mr-2" />
+            API Tester
+          </Link>
+          <Link
             href="/search"
             className={`inline-flex items-center px-4 py-2 border rounded-md text-sm font-medium cursor-pointer transition-colors ${
               pathname === "/search"
@@ -55,15 +66,15 @@ export function NavigationLayer() {
             Search Products
           </Link>
           <Link
-            href="/"
+            href="/puppeteer"
             className={`inline-flex items-center px-4 py-2 border rounded-md text-sm font-medium cursor-pointer transition-colors ${
-              pathname === "/"
+              pathname === "/puppeteer"
                 ? "bg-primary text-primary-foreground border-primary"
                 : "bg-background text-foreground border-muted hover:bg-muted"
             }`}
           >
             <Settings className="h-4 w-4 mr-2" />
-            API Tester
+            Puppeteer Images
           </Link>
         </div>
       </div>

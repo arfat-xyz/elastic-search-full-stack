@@ -11,6 +11,7 @@ import { PaginationServices } from "./pagination";
 import { IngestPipelineServices } from "./ingest-pipeline";
 import { DeepFiltersServices } from "./deep-filter";
 import { SearchServices } from "./search";
+import { PuppeteerServices } from "./scrape";
 
 // Configuration
 dotenv.config();
@@ -150,6 +151,10 @@ app.get(
   "/search/search-with-yearly-aggregation",
   SearchServices.searchWithYearlyAggregation
 );
+
+/// scrape using pupperteer
+app.get(`/puppeteer/get-image`, PuppeteerServices.searchEcommerceSites);
+
 // Elasticsearch Error Handler
 const handleElasticsearchError = (error: any): CustomError => {
   const customError: CustomError = new Error(
