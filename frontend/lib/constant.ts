@@ -10,7 +10,7 @@ import {
 import { ApiEndpoint } from "./types";
 
 export const itemPerPage = [
-  5, 10, 15, 20, 30, 50, 70, 100, 200, 300, 500, 1000,
+  5, 10, 15, 20, 30, 50, 70, 100, 200, 300, 500, 1000, 10000,
 ];
 
 export const API_ENDPOINTS: ApiEndpoint[] = [
@@ -26,7 +26,8 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
   {
     method: "GET",
     path: "/index",
-    description: "Get all indices",
+    description:
+      "Retrieves detailed information for all indices in the Elasticsearch cluster. Uses a wildcard (*) to fetch every index, including system and user-created indices. The response includes settings, mappings, and metadata for each index. This endpoint does not require any inputs from path, query, or body parameters. On success, it returns a JSON object keyed by index name. On failure, it responds with HTTP 500 and an error message.",
     summary:
       "Retrieves a list of all Elasticsearch indices with their settings and mappings",
     inputs: "No inputs required",
@@ -35,19 +36,20 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
   {
     method: "GET",
     path: "/index/:indexName",
-    description: "Get one index details",
-    summary:
-      "Fetches detailed information about a specific index including mappings, settings, and statistics",
+    description:
+      "Retrieves detailed information about a specific Elasticsearch index. The index name must be provided as a path parameter. The response includes the index’s settings, mappings, and metadata. If the index name is missing, the request fails with an error. On success, returns a JSON object keyed by the index name. On failure, responds with HTTP 500 and an error message indicating the issue.",
+    summary: "Fetches detailed information about a specific index",
     inputs:
-      "Path parameter: indexName (string) - Name of the index to retrieve",
+      "Path parameter: indexName (string) - The name of the index to retrieve",
     category: "Index Services",
     params: ["indexName"],
   },
   {
     method: "GET",
     path: "/index/get-mapping/:indexName",
-    description: "Get mapping of an index",
-    summary: "Returns the field mappings and data types for a specific index",
+    description:
+      "Retrieves the field mappings of a specific Elasticsearch index. The index name must be provided as a path parameter. The response includes field names, data types, and analyzers as defined in the index mapping. If the index name is missing, the request fails with an error. On success, returns a JSON object showing the mapping structure of the index. On failure, responds with HTTP 500 and an error message.",
+    summary: "Returns field mappings and data types of a specific index",
     inputs: "Path parameter: indexName (string) - Name of the index",
     category: "Index Services",
     params: ["indexName"],

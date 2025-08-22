@@ -20,7 +20,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Search, Play, History, Star, Copy, Trash2 } from "lucide-react";
-import { ApiEndpoint, RequestHistory } from "@/lib/types";
+import { RequestHistory } from "@/lib/types";
 import { API_ENDPOINTS, CATEGORY_ICONS, METHOD_COLORS } from "@/lib/constant";
 import { useApiTesterStore } from "@/lib/zustand";
 

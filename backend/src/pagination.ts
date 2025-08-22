@@ -47,36 +47,29 @@ const createIndexForProduct = async (req: Request, res: Response) => {
             type: "keyword", // Exact match, not analyzed
           },
           name: {
-            type: "text", // Full-text search
+            type: "text",
             fields: {
-              keyword: {
-                type: "keyword", // For sorting or exact match
+              keyword: { type: "keyword" }, // For exact match or sorting
+              autocomplete: {
+                type: "text",
+                analyzer: "autocomplete_analyzer", // For prefix matching
+                search_analyzer: "standard", // Use standard for search
               },
             },
-            analyzer: "standard",
+            analyzer: "standard", // Keep standard for full-text search
           },
           description: {
-            type: "text", // Full-text search
-            fields: {
-              keyword: {
-                type: "keyword", // For sorting or exact match
-              },
-            },
+            type: "text",
+            fields: { keyword: { type: "keyword" } },
             analyzer: "standard",
           },
           shortDescription: {
-            type: "text", // For autocomplete and snippets
+            type: "text",
             analyzer: "autocomplete_analyzer",
-            search_analyzer: "standard", // Use standard analyzer for search
-            fields: {
-              keyword: {
-                type: "keyword", // For exact match
-              },
-            },
+            search_analyzer: "standard",
+            fields: { keyword: { type: "keyword" } },
           },
-          price: {
-            type: "float", // For range queries and sorting
-          },
+          price: { type: "float" },
           categoryId: {
             type: "keyword", // For filtering and faceting
           },

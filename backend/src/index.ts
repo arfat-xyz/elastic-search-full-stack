@@ -151,7 +151,7 @@ app.get(
   "/search/search-with-yearly-aggregation",
   SearchServices.searchWithYearlyAggregation
 );
-
+app.get("/search/search-with-enhanced-ux", SearchServices.searchWithEnhancedUX);
 /// scrape using pupperteer
 app.get(`/puppeteer/get-image`, PuppeteerServices.searchEcommerceSites);
 
